@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       kernel_repo:
-        description: 'GitHub repo URL for your gta4xlwifi 4.14 kernel'
+        description: 'GitHub repo URL for your gta4xlwifi universal9611 kernel'
         required: true
-        default: 'https://github.com/LineageOS/android_kernel_samsung_exynos9611'
+        default: 'https://github.com/LineageOS/android_kernel_samsung_universal9611'
       kernel_branch:
         description: 'Branch name'
         required: true
-        default: 'lineage-20'
+        default: 'lineage-22.1'
       defconfig:
         description: 'Kernel defconfig name'
         required: true
@@ -44,7 +44,8 @@ jobs:
           # Append desktop Linux kernel config options
           cat ../linux_desktop.config >> out/.config
           make O=out olddefconfig
-          make O=out -j$(nproc) Image.gz-dtb || make O=out -j$(nproc) Image.gz
+          # Build with GCC warning flags adjusted for older 4.14 code on modern runners
+          make O=out -j$(nproc) KCFLAGS="-Wno-error=format -Wno-error=unused-value -Wno-error=int-conversion" Image.gz-dtb || make O=out -j$(nproc) KCFLAGS="-Wno-error=format -Wno-error=unused-value -Wno-error=int-conversion" Image.gz
 
       - name: Build Minimal BusyBox Initramfs
         run: |
@@ -54,7 +55,7 @@ jobs:
           for cmd in sh mount umount mkdir sleep losetup switch_root echo cat ls; do
             ln -s /bin/busybox initramfs/bin/$cmd
           done
-          cp init.sh initramfs/init
+          cp ../init.sh initramfs/init
           chmod +x initramfs/init
           cd initramfs
           find . -print0 | cpio --null -ov --format=newc | gzip -9 > ../initramfs.cpio.gz
@@ -63,7 +64,6 @@ jobs:
         run: |
           KERNEL_IMG=$(find kernel/out/arch/arm64/boot -name "Image.gz-dtb" -o -name "Image.gz" | head -n 1)
           echo "Using kernel image: $KERNEL_IMG"
-          # Standard Exynos 9611 / SM-P610 boot offsets (adjust if your unpacked lineage_boot.img differs)
           mkbootimg \
             --kernel "$KERNEL_IMG" \
             --ramdisk initramfs.cpio.gz \
@@ -82,3 +82,4 @@ jobs:
         with:
           name: sm-p610-linux-boot
           path: linux_boot.img
+          
