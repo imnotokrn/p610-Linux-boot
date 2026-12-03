@@ -44,8 +44,8 @@ jobs:
           # Append desktop Linux kernel config options
           cat ../linux_desktop.config >> out/.config
           make O=out olddefconfig
-          # Build with GCC warning flags adjusted for older 4.14 code on modern runners
-          make O=out -j$(nproc) KCFLAGS="-Wno-error=format -Wno-error=unused-value -Wno-error=int-conversion" Image.gz-dtb || make O=out -j$(nproc) KCFLAGS="-Wno-error=format -Wno-error=unused-value -Wno-error=int-conversion" Image.gz
+          # Build with extended GCC warning exemptions for older 4.14 code on modern runner environments
+          make O=out -j$(nproc) KCFLAGS="-Wno-error=address -Wno-error=inline -Wno-error=format -Wno-error=unused-value -Wno-error=int-conversion" Image.gz-dtb || make O=out -j$(nproc) KCFLAGS="-Wno-error=address -Wno-error=inline -Wno-error=format -Wno-error=unused-value -Wno-error=int-conversion" Image.gz
 
       - name: Build Minimal BusyBox Initramfs
         run: |
